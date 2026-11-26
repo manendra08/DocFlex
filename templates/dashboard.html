@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Welcome, {{ current_user['name'].split(' ')[0] }}</h1>
+    <p class="page-sub">Your latest risk assessments.</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-ghost" href="{{ url_for('pages.chat') }}">{{ icon('chat', 16) }} Ask assistant</a>
+    <a class="btn btn-ghost" href="{{ url_for('pages.predict') }}">{{ icon('activity', 16) }} New prediction</a>
+    <a class="btn btn-primary" href="{{ url_for('pages.upload') }}">{{ icon('upload', 16) }} Upload report</a>
+  </div>
+</div>
+
+<div class="grid grid-4">
+  {% for d, spec in DISEASES.items() %}
+  {% set p = latest.get(d) %}
+  {% set lvl = (('high' if p['probability'] >= 0.75 else 'elevated' if p['probability'] >= 0.5 else 'borderline' if p['probability'] >= 0.3 else 'low') if p else '') %}
+  <a class="card stat-card" href="{{ url_for('pages.predict', disease=d) }}" style="color:inherit;text-decoration:none">
+    <span class="label"><span class="lvl-dot {{ lvl }}"></span>{{ spec.title }}</span>
+    {% if p %}
+      <span class="num">{{ (p['probability'] * 100) | round | int }}%</span>
+      <span class="meta"><span class="tag {{ lvl }}">{{ lvl }}</span>{{ p['created_at'][:10] }}</span>
+    {% else %}
+      <span class="num" style="color:var(--t3)">—</span>
+      <span class="meta">Not assessed</span>
+    {% endif %}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="grid grid-2 mt-2">
+  <div class="card">
+    <div class="card-title">Recent reports <a class="small" href="{{ url_for('pages.upload') }}">Upload</a></div>
+    {% if reports %}
+    <table class="tbl"><tr><th>File</th><th>Type</th><th>Date</th></tr>
+    {% for r in reports %}
+      <tr><td><a href="{{ url_for('pages.report', report_id=r['id']) }}">{{ r['filename'] }}</a></td>
+      <td><span class="tag src-derived">{{ 'scanned' if r['method'] == 'ocr' else r['method'] }}</span></td>
+      <td class="muted">{{ r['created_at'][:10] }}</td></tr>
+    {% endfor %}</table>
+    {% else %}<p class="empty">No reports yet.</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-title">Prediction history</div>
+    {% if preds %}
+    <table class="tbl"><tr><th>Condition</th><th>Risk</th><th>Source</th><th>Date</th></tr>
+    {% for p in preds %}
+      {% set lvl = 'high' if p['probability'] >= 0.75 else 'elevated' if p['probability'] >= 0.5 else 'borderline' if p['probability'] >= 0.3 else 'low' %}
+      <tr><td>{{ DISEASES[p['disease']].title }}</td>
+      <td>{{ (p['probability'] * 100) | round | int }}% <span class="tag {{ lvl }}">{{ lvl }}</span></td>
+      <td>{% if p['report_id'] %}<a href="{{ url_for('pages.report', report_id=p['report_id']) }}">Report</a>{% else %}<span class="muted">Manual</span>{% endif %}</td>
+      <td class="muted">{{ p['created_at'][:10] }}</td></tr>
+    {% endfor %}</table>
+    {% else %}<p class="empty">No predictions yet.</p>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2 mt-2">
+  <div class="card">
+    <div class="card-title">Recent conversations <a class="small" href="{{ url_for('pages.chat') }}">New chat</a></div>
+    {% if chats %}
+    <table class="tbl">{% for c in chats %}
+      <tr><td><a href="{{ url_for('pages.chat', chat_id=c['id']) }}">{{ c['title'] }}</a></td><td class="muted" style="text-align:right">{{ c['created_at'][:10] }}</td></tr>
+    {% endfor %}</table>
+    {% else %}<p class="empty">No conversations yet.</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-title">System</div>
+    <dl class="kv" id="sys-status"><dt>Status</dt><dd>Loading…</dd></dl>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+DF.health().then(h => {
+  const l = h.llm;
+  document.getElementById('sys-status').innerHTML = `
+    <dt>Ollama</dt><dd>${l.ollama_running ? '<span class="tag normal">Running</span>' : '<span class="tag borderline">Offline</span>'}</dd>
+    <dt>Chat model</dt><dd>${DF.esc(l.chat_model_in_use || '—')}</dd>
+    <dt>Extraction model</dt><dd>${DF.esc(l.extract_model_in_use || '—')}</dd>
+    <dt>Embeddings</dt><dd>${DF.esc(h.embedding_model)}</dd>
+    <dt>Knowledge base</dt><dd>${h.rag.chunks ? h.rag.chunks + ' chunks' : 'Loads on first use'}</dd>`;
+});
+</script>
+{% endblock %}

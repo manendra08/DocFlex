@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Risk Prediction{% endblock %}
+{% block content %}
+{% set spec = DISEASES[active] %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Risk Prediction</h1>
+    <p class="page-sub">Leave a field blank if you don't know it — it will be estimated.</p>
+  </div>
+</div>
+
+<nav class="tabs">
+  {% for d, s in DISEASES.items() %}
+  <a href="{{ url_for('pages.predict', disease=d) }}" class="{{ 'active' if d == active }}">{{ s.title }}</a>
+  {% endfor %}
+</nav>
+
+<form class="card" id="predict-form" data-disease="{{ active }}">
+  <div class="form-grid">
+    {% for f in spec.fields %}
+    <div class="field">
+      <label for="f-{{ f.key }}">{{ f.label }}{% if f.unit %} <span class="unit">· {{ f.unit }}</span>{% endif %}</label>
+      {% if f.kind == 'cat' %}
+        <select id="f-{{ f.key }}" name="{{ f.key }}">
+          <option value="">Unknown</option>
+          {% for v, l in f.options %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+        </select>
+      {% else %}
+        <input id="f-{{ f.key }}" type="number" name="{{ f.key }}" step="{{ f.step }}"
+               {% if f.min is not none %}min="{{ f.min }}"{% endif %} {% if f.max is not none %}max="{{ f.max }}"{% endif %}
+               placeholder="e.g. {{ defaults[active][f.key] }}">
+      {% endif %}
+      {% if f.normal %}<div class="hint">Normal {{ f.normal[0] }}–{{ f.normal[1] }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    <button type="button" class="btn btn-ghost" id="fill-typical">Fill sample values</button>
+    <button type="reset" class="btn btn-ghost">Clear</button>
+    <button type="submit" class="btn btn-primary" id="predict-btn">Predict</button>
+  </div>
+</form>
+
+<div id="result" class="mt-2"></div>
+<div id="ai-wrap" class="hidden">
+  <div class="ai-panel"><div class="ai-head">{{ icon('spark', 16) }} AI explanation</div><div id="ai-out" class="md"></div></div>
+</div>
+
+<div class="card mt-2">
+  <div class="card-title">Model feature importance <button class="btn btn-ghost btn-sm" id="load-imp">Show</button></div>
+  <div id="importance" class="muted small">Which inputs this model relies on most overall (mean |SHAP|).</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const DEFAULTS = {{ defaults[active] | tojson }};
+const form = document.getElementById('predict-form');
+const disease = form.dataset.disease;
+document.getElementById('fill-typical').onclick = () => {
+  for (const [k, v] of Object.entries(DEFAULTS)) { const el = form.elements[k]; if (el && !el.value) el.value = v; }
+};
+form.addEventListener('reset', () => { document.getElementById('result').innerHTML = ''; document.getElementById('ai-wrap').classList.add('hidden'); });
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('predict-btn');
+  const values = Object.fromEntries(new FormData(form).entries());
+  DF.busy(btn, true);
+  document.getElementById('ai-wrap').classList.add('hidden');
+  try {
+    const res = await DF.post(`/api/predict/${disease}`, { values });
+    const box = document.getElementById('result');
+    box.innerHTML = DF.renderPrediction(res, { explainButton: true });
+    box.querySelector('[data-explain]')?.addEventListener('click', ev => explain(res.id, ev.currentTarget));
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    document.getElementById('result').innerHTML = `<div class="err-box">${DF.esc(err.message)}</div>`;
+  } finally { DF.busy(btn, false); }
+});
+async function explain(id, btn) {
+  const wrap = document.getElementById('ai-wrap'), out = document.getElementById('ai-out');
+  wrap.classList.remove('hidden'); DF.busy(btn, true);
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  await DF.streamInto(`/api/predictions/${id}/explain`, {}, out);
+  DF.busy(btn, false);
+}
+document.getElementById('load-imp').onclick = async ev => {
+  DF.busy(ev.currentTarget, true, '');
+  const imp = await DF.get(`/api/importance/${disease}`);
+  const max = Math.max(...imp.map(i => i.importance));
+  document.getElementById('importance').innerHTML = imp.map(i => `
+    <div class="shap-row"><div class="lbl">${DF.esc(i.label)}</div>
+    <div class="shap-track plain"><div class="shap-bar" style="left:0;width:${(i.importance / max * 100).toFixed(1)}%;background:#3b82f6"></div></div>
+    <div class="val">${i.importance.toFixed(3)}</div></div>`).join('');
+  DF.busy(ev.currentTarget, false);
+  ev.currentTarget.classList.add('hidden');
+};
+</script>
+{% endblock %}

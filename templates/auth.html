@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Sign in' if mode == 'login' else 'Create account' }}{% endblock %}
+{% block public %}
+<div class="auth">
+  <div class="auth-card">
+    <div class="brand"><span class="brand-mark">D</span>DocFlex</div>
+    <div class="card">
+      <h1>{{ 'Sign in' if mode == 'login' else 'Create your account' }}</h1>
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+      {% endwith %}
+      <form method="post">
+        {% if mode == 'register' %}
+        <div class="field"><label>Full name</label><input name="name" required autocomplete="name"></div>
+        {% endif %}
+        <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="email"></div>
+        <div class="field"><label>Password</label>
+          <input name="password" type="password" required minlength="6" autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}"></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:.3rem">{{ 'Sign in' if mode == 'login' else 'Create account' }}</button>
+      </form>
+    </div>
+    <p class="muted" style="text-align:center;margin-top:1rem">
+      {% if mode == 'login' %}No account? <a href="{{ url_for('auth.register') }}">Create one</a>
+      {% else %}Have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>{% endif %}
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Assistant{% endblock %}
+{% block content %}
+<div class="chat-layout">
+  <aside class="card chat-side">
+    <a class="btn btn-primary btn-sm" style="width:100%" href="{{ url_for('pages.chat') }}">{{ icon('plus', 15) }} New chat</a>
+    <p class="section-label mt-2 mb-1">History</p>
+    {% for c in chats %}
+      <a class="chat-link {{ 'active' if c['id'] == chat_id }}" href="{{ url_for('pages.chat', chat_id=c['id']) }}" title="{{ c['title'] }}">{{ c['title'] }}</a>
+    {% else %}<p class="empty">No chats yet.</p>{% endfor %}
+  </aside>
+
+  <section class="card chat-main">
+    <div class="chat-top">
+      <b style="color:var(--t1)">Health Assistant</b>
+      <span class="spacer"></span>
+      <span id="report-ctl">
+        <select id="report-select" class="input" style="width:auto;padding:.3rem .5rem;font-size:.8rem">
+          <option value="">No report linked</option>
+          {% for r in reports %}<option value="{{ r['id'] }}">{{ r['filename'] }}</option>{% endfor %}
+        </select>
+      </span>
+      <span id="report-badge" class="tag src-rules hidden"></span>
+      <button class="icon-btn hidden" id="del-chat" title="Delete chat">{{ icon('trash', 16) }}</button>
+    </div>
+    <div class="chat-log" id="log">
+      <div class="empty-chat" id="empty">
+        <h2>How can I help?</h2>
+        <div class="chips">
+          {% for q in suggestions[:4] %}<button class="chip" data-q="{{ q }}">{{ q }}</button>{% endfor %}
+        </div>
+      </div>
+    </div>
+    <form class="chat-input" id="chat-form">
+      <textarea class="input" id="msg" rows="1" placeholder="Ask a question…" maxlength="2000"></textarea>
+      <button class="btn btn-primary" id="send" title="Send">{{ icon('send', 16) }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.CHAT_ID = {{ chat_id | tojson }};</script>
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

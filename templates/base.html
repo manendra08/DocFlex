@@ -1,0 +1,54 @@
+{% from "_macros.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}DocFlex{% endblock %} · DocFlex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% if current_user %}
+{% set ep = request.endpoint or '' %}
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('pages.dashboard') }}"><span class="brand-mark">D</span>DocFlex</a>
+    <nav class="nav">
+      <a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if ep == 'pages.dashboard' }}">{{ icon('home') }}<span>Dashboard</span></a>
+      <a href="{{ url_for('pages.upload') }}" class="{{ 'active' if ep in ('pages.upload', 'pages.report') }}">{{ icon('upload') }}<span>Reports</span></a>
+      <a href="{{ url_for('pages.predict') }}" class="{{ 'active' if ep == 'pages.predict' }}">{{ icon('activity') }}<span>Risk Prediction</span></a>
+      <a href="{{ url_for('pages.chat') }}" class="{{ 'active' if ep == 'pages.chat' }}">{{ icon('chat') }}<span>Assistant</span></a>
+      <a href="{{ url_for('pages.about') }}" class="{{ 'active' if ep == 'pages.about' }}">{{ icon('info') }}<span>About</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="status-pill" id="ai-status" title="Checking local AI…"><span class="dot"></span><span class="txt">Checking AI…</span></div>
+      <div class="user">
+        <span class="avatar">{{ current_user['name'][:1] | upper }}</span>
+        <span class="name">{{ current_user['name'] }}</span>
+        <a class="icon-btn" href="{{ url_for('auth.logout') }}" title="Log out">{{ icon('logout', 17) }}</a>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <main class="content">
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">For education and screening only — not a medical diagnosis. Emergency: 112 / 108.</footer>
+  </div>
+</div>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

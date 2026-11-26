@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Report{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Medical Report</h1>
+    <p class="page-sub">Upload a lab report to extract values, assess risk and get an explanation.</p>
+  </div>
+</div>
+
+<div class="steps" id="steps">
+  <span class="s on" data-step="1">1. Upload</span>
+  <span class="s" data-step="2">2. Review</span>
+  <span class="s" data-step="3">3. Risk</span>
+  <span class="s" data-step="4">4. Explanation</span>
+</div>
+
+<!-- Step 1 -->
+<section id="step-upload" class="card {{ 'hidden' if report_id }}">
+  <label class="dropzone" id="dropzone">
+    <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp" hidden>
+    <div class="dz-ico">{{ icon('upload', 22) }}</div>
+    <h3>Drop a file or click to browse</h3>
+    <p class="muted">PDF, JPG, PNG or TIFF · max 15 MB</p>
+  </label>
+  <div class="row mt-1">
+    <label class="small row" style="gap:.4rem"><input type="checkbox" id="use-llm" checked> Use AI to find missing values</label>
+    <span class="spacer"></span>
+    <span class="muted" id="upload-status"></span>
+  </div>
+</section>
+
+<!-- Step 2 -->
+<section id="step-review" class="hidden">
+  <div class="card">
+    <div class="card-title"><span id="doc-name"></span><span id="doc-meta" class="muted" style="font-weight:400"></span></div>
+    <div id="doc-warnings"></div>
+    <div style="overflow-x:auto"><table class="tbl mt-1" id="measure-table"></table></div>
+    <details class="mt-1"><summary>Show extracted text</summary><pre class="raw" id="raw-text"></pre></details>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Model inputs
+      <div class="legend">
+        <span><i style="background:#f8fbff;border-color:#93c5fd"></i>From report</span>
+        <span><i style="background:#fbfaff;border-color:#c4b5fd"></i>Calculated</span>
+        <span><i style="background:#fff;border-color:#d1d5db"></i>Missing — estimated if blank</span>
+      </div>
+    </div>
+    <div id="disease-blocks"></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" id="run-pred">Run risk assessment</button>
+    </div>
+  </div>
+</section>
+
+<!-- Step 3 -->
+<section id="step-results" class="hidden mt-2">
+  <div id="pred-results"></div>
+</section>
+
+<!-- Step 4 -->
+<section id="step-explain" class="hidden mt-2">
+  <div class="ai-panel">
+    <div class="ai-head">{{ icon('spark', 16) }} AI explanation <span class="spacer"></span>
+      <button class="btn btn-violet btn-sm" id="explain-btn">Generate</button></div>
+    <div id="explain-out" class="md"><p class="muted">A plain-language summary of your results, with sources.</p></div>
+  </div>
+  <div class="row mt-1">
+    <a class="btn btn-primary" id="chat-link" href="#">{{ icon('chat', 16) }} Ask about this report</a>
+    <a class="btn btn-ghost" href="{{ url_for('pages.upload') }}">Upload another</a>
+    <span class="spacer"></span>
+    <button class="btn btn-ghost btn-sm" id="delete-report">{{ icon('trash', 15) }} Delete</button>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>window.REPORT_ID = {{ report_id | tojson }};</script>
+<script src="{{ url_for('static', filename='js/report.js') }}"></script>
+{% endblock %}

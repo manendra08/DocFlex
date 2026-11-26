@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">About DocFlex</h1>
+    <p class="page-sub">Explainable disease-risk prediction with a local generative-AI layer.</p>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">Architecture</div>
+    <div class="pipeline">
+      <div class="pipe"><b>Web app</b> — Flask, REST + streaming API</div>
+      <div class="arrow">↓</div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:.5rem">
+        <div class="pipe"><b>ML</b><br>4 models · probabilities · SHAP</div>
+        <div class="pipe"><b>Extraction</b><br>PyMuPDF · OCR · rules + LLM</div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="pipe"><b>RAG</b> — MedEmbed · ChromaDB + BM25 · MedCPT re-ranker</div>
+      <div class="arrow">↓</div>
+      <div class="pipe"><b>LLM (Ollama)</b> — MedGemma 4B · Qwen2.5 3B</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Components</div>
+    <dl class="kv">
+      <dt>Models</dt><dd>Random Forest (diabetes, heart, liver), Logistic Regression (kidney)</dd>
+      <dt>Explainability</dt><dd>SHAP TreeExplainer / LinearExplainer</dd>
+      <dt>OCR</dt><dd>OpenCV pre-processing + Tesseract</dd>
+      <dt>Chat LLM</dt><dd>MedGemma 4B (medical)</dd>
+      <dt>Extraction LLM</dt><dd>Qwen2.5 3B (JSON output)</dd>
+      <dt>Embeddings</dt><dd>MedEmbed-small (clinical retrieval)</dd>
+      <dt>Retrieval</dt><dd>Hybrid dense + BM25, rank fusion, MedCPT re-ranking</dd>
+      <dt>Privacy</dt><dd>Everything runs locally</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}
